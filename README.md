@@ -1,16 +1,72 @@
-# React + Vite
+# Employee Management Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A portfolio-ready React + Vite dashboard for managing employee records, team analytics, and operational workflows.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Role-based login with Admin and Viewer modes
+- Persistent employee records using a mock `localStorage` API layer
+- Multi-section frontend with Dashboard, Employees, Attendance, Leave, Reports, and Settings
+- Add, edit, delete, search, filter, sort, and paginate employees
+- Employee profile panel with salary history and document placeholders
+- Attendance overview with daily check-in/check-out status
+- Leave request UI with Admin approval/rejection actions
+- Reports page with department payroll and headcount summaries
+- Profile photo upload stored with employee records
+- Department distribution, salary overview, and hiring growth charts
+- CSV export for the current filtered employee list
+- Light and dark themes
+- Responsive dashboard layout
+- Unit tests for validation, filtering, sorting, analytics, and CSV generation
 
-## React Compiler
+## Demo Accounts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@company.com` | `Admin@123` |
+| Viewer | `viewer@company.com` | `Viewer@123` |
 
-## Expanding the ESLint configuration
+Admin can manage employees. Viewer can inspect the dashboard and export data.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Tech Stack
+
+- React 19
+- Vite
+- CSS modules-style organization with plain CSS
+- Node test runner for pure business logic tests
+
+## Getting Started
+
+```bash
+npm install
+npm run dev
+```
+
+## Quality Checks
+
+```bash
+npm run lint
+npm run test
+npm run build
+```
+
+## Portfolio Notes
+
+This project demonstrates product-style React work without requiring external services. The persistence layer is intentionally easy to replace with Firebase, Supabase, or an Express API later because employee validation, analytics, and data transformation logic now live outside the main UI component.
+
+## Frontend Roadmap Completed
+
+- Navigation shell and professional page structure
+- Employee directory plus employee profile view
+- Attendance module UI
+- Leave management module UI
+- Reports module UI
+- Settings page for account and preferences
+
+## Backend Roadmap
+
+- Add real authentication
+- Replace `localStorage` with database APIs
+- Store attendance and leave requests
+- Add protected routes based on user roles
+- Generate PDF reports from backend data
