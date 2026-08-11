@@ -1,4 +1,5 @@
 import { formatDate, formatMoney, getInitials } from "../lib/employeeUtils";
+import { EMPLOYEE_DEFAULT_PASSWORD } from "../constants/appConstants";
 import { DepartmentBadge } from "./DepartmentBadge";
 
 export function EmployeeProfile({ canManage, employee }) {
@@ -35,6 +36,8 @@ export function EmployeeProfile({ canManage, employee }) {
           <>
             <div><span>Joined</span><strong>{formatDate(employee.dateOfJoining)}</strong></div>
             <div><span>Status</span><strong>Active</strong></div>
+            <div><span>Login email</span><strong>{employee.email}</strong></div>
+            <div><span>Login password</span><strong>{EMPLOYEE_DEFAULT_PASSWORD}</strong></div>
           </>
         )}
       </div>

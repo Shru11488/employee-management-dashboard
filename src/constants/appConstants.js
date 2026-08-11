@@ -5,6 +5,7 @@ export const LEAVE_STATUS_STORAGE_KEY = "portfolio-leave-statuses";
 export const LEAVE_STORAGE_KEY = "portfolio-leave-requests";
 export const SESSION_STORAGE_KEY = "portfolio-session";
 export const THEME_STORAGE_KEY = "portfolio-theme";
+export const EMPLOYEE_DEFAULT_PASSWORD = "Employee@123";
 
 export const DEPARTMENTS = ["Frontend", "Backend", "UI/UX", "QA", "HR", "Sales", "Marketing"];
 
@@ -21,6 +22,4 @@ export const LEAVE_TYPES = ["Casual Leave", "Sick Leave", "Earned Leave", "Work 
 
 export const USERS = [
   { email: "admin@company.com", password: "Admin@123", role: "Admin", name: "Shruti Admin" },
-  { email: "aarav@company.com", password: "Employee@123", role: "Employee", name: "Aarav Sharma", employeeId: "EMP-001" },
-  { email: "viewer@company.com", password: "Viewer@123", role: "Employee", name: "Aarav Sharma", employeeId: "EMP-001" },
 ];

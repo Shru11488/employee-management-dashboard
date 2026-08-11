@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { USERS } from "../constants/appConstants";
+import { EMPLOYEE_DEFAULT_PASSWORD, USERS } from "../constants/appConstants";
+import { loadEmployees } from "../services/employeeStorage";
 
 export function LoginScreen({ onLogin }) {
   const [form, setForm] = useState({ email: "admin@company.com", password: "Admin@123" });
@@ -7,14 +8,30 @@ export function LoginScreen({ onLogin }) {
 
   function submit(event) {
     event.preventDefault();
-    const match = USERS.find((user) => user.email === form.email && user.password === form.password);
+    const email = form.email.trim().toLowerCase();
+    const adminMatch = USERS.find((user) => user.email === email && user.password === form.password);
 
-    if (!match) {
-      setError("Use admin@company.com / Admin@123 or aarav@company.com / Employee@123");
+    if (adminMatch) {
+      onLogin({ email: adminMatch.email, role: adminMatch.role, name: adminMatch.name });
       return;
     }
 
-    onLogin({ email: match.email, role: match.role, name: match.name, employeeId: match.employeeId });
+    const employeeMatch = loadEmployees().find((employee) => employee.email.toLowerCase() === email);
+
+    if (employeeMatch && form.password === EMPLOYEE_DEFAULT_PASSWORD) {
+      onLogin({
+        email: employeeMatch.email,
+        role: "Employee",
+        name: employeeMatch.fullName,
+        employeeId: employeeMatch.employeeId,
+      });
+      return;
+    }
+
+    if (!adminMatch) {
+      setError(`Use admin@company.com / Admin@123 or any employee email / ${EMPLOYEE_DEFAULT_PASSWORD}`);
+      return;
+    }
   }
 
   return (
@@ -24,7 +41,7 @@ export function LoginScreen({ onLogin }) {
           <p className="eyebrow">Employee ops dashboard</p>
           <h1>Manage people, payroll, and team insights in one place.</h1>
           <p className="login-copy">
-            Portfolio-ready workflows with role-based dashboards, attendance, leave, reports, and employee privacy.
+            Admins can add employees, and each saved employee can sign in with their company email.
           </p>
         </div>
 
