@@ -17,12 +17,14 @@ export function EmployeesPage({
   onExport,
   onPageChange,
   onSearchChange,
+  onStatusChange,
   onSelectEmployee,
   onSort,
   page,
   search,
   selectedEmployee,
   sort,
+  status,
   totalPages,
 }) {
   return (
@@ -39,8 +41,10 @@ export function EmployeesPage({
             canExport={canManage}
             search={search}
             department={department}
+            status={status}
             onSearchChange={onSearchChange}
             onDepartmentChange={onDepartmentChange}
+            onStatusChange={onStatusChange}
             onExport={onExport}
           />
 

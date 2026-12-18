@@ -1,4 +1,4 @@
-import { formatDate, formatMoney, getInitials } from "../lib/employeeUtils";
+import { formatDate, formatMoney, formatOptionalValue, getInitials } from "../lib/employeeUtils";
 import { DepartmentBadge } from "./DepartmentBadge";
 
 const TABLE_COLUMNS = [
@@ -24,6 +24,8 @@ export function EmployeeTable({ employees, canManage, sort, onSort, onEdit, onDe
               </th>
             ))}
             <th>Contact</th>
+            <th>Status</th>
+            {canManage && <th>Account</th>}
             {canManage && <th className="actions-col">Actions</th>}
           </tr>
         </thead>
@@ -47,8 +49,20 @@ export function EmployeeTable({ employees, canManage, sort, onSort, onEdit, onDe
               )}
               <td>
                 <span className="muted">{employee.email}</span>
-                <small>{employee.phone}</small>
+                <small>{formatOptionalValue(employee.phone)}</small>
               </td>
+              <td>
+                <span className={`status-pill ${employee.status === "Inactive" ? "status-late" : "status-present"}`}>
+                  {employee.status || "Active"}
+                </span>
+              </td>
+              {canManage && (
+                <td>
+                  <span className={`status-pill ${employee.accountStatus === "registered" ? "status-present" : employee.accountStatus === "conflict" ? "status-late" : "status-pending"}`}>
+                    {employee.accountStatus === "registered" ? "Registered" : employee.accountStatus === "conflict" ? "Identity conflict" : "Not registered"}
+                  </span>
+                </td>
+              )}
               {canManage && (
                 <td>
                   <div className="row-actions">

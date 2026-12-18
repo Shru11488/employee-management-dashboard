@@ -7,13 +7,13 @@ export function ReportsPage({ analytics, canManage, reportRows, onExport }) {
       <PageHeader
         eyebrow="Insights"
         title="Reports"
-        description={canManage ? "Department payroll, headcount, and hiring summaries prepared for future PDF and backend exports." : "View-only department summaries and payroll insights."}
+        description={canManage ? "Department payroll and headcount summaries calculated from current employee records." : "View-only department summaries and payroll insights."}
         action={canManage ? <button className="secondary-button" onClick={onExport}>Export employee CSV</button> : null}
       />
 
       <section className="stats-grid three">
         <article className="stat-card"><span>Total payroll</span><strong>{formatMoney(analytics.totalPayroll)}</strong><small>Monthly payout</small></article>
-        <article className="stat-card"><span>Average salary</span><strong>{formatMoney(analytics.averageSalary)}</strong><small>All employees</small></article>
+        <article className="stat-card"><span>Average salary</span><strong>{formatMoney(analytics.averageSalary)}</strong><small>Employees with salary provided</small></article>
         <article className="stat-card"><span>Departments</span><strong>{analytics.activeDepartments}</strong><small>Currently active</small></article>
       </section>
 

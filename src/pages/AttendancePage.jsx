@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 
-export function AttendancePage({ currentEmployee, rows }) {
-  const [attendanceRows, setAttendanceRows] = useState(rows);
+export function AttendancePage({ currentEmployee, rows, canManage, onRowsChange }) {
   const [selectedStatus, setSelectedStatus] = useState("Present");
-  const visibleRows = attendanceRows.filter((row) => row.status !== "Absent");
+  const visibleRows = (canManage ? rows : rows.filter((row) => row.employeeId === currentEmployee?.employeeId))
+    .filter((row) => row.status !== "Absent");
   const currentRow = currentEmployee
-    ? attendanceRows.find((row) => row.employeeId === currentEmployee.employeeId)
+    ? rows.find((row) => row.employeeId === currentEmployee.employeeId)
     : null;
   const present = visibleRows.filter((row) => row.status === "Present").length;
   const remote = visibleRows.filter((row) => row.status === "Remote").length;
@@ -19,6 +19,7 @@ export function AttendancePage({ currentEmployee, rows }) {
     const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
     const newRow = {
       id: `${currentEmployee.id}-attendance`,
+      date: new Date().toISOString().slice(0, 10),
       employeeId: currentEmployee.employeeId,
       fullName: currentEmployee.fullName,
       department: currentEmployee.department,
@@ -27,13 +28,20 @@ export function AttendancePage({ currentEmployee, rows }) {
       checkOut: "-",
     };
 
-    setAttendanceRows((prev) => {
-      const exists = prev.some((row) => row.employeeId === currentEmployee.employeeId);
-      if (exists) {
-        return prev.map((row) => (row.employeeId === currentEmployee.employeeId ? { ...row, ...newRow } : row));
-      }
-      return [newRow, ...prev];
-    });
+    const exists = rows.some((row) => row.employeeId === currentEmployee.employeeId);
+    const next = exists
+      ? rows.map((row) => (row.employeeId === currentEmployee.employeeId ? { ...row, ...newRow } : row))
+      : [newRow, ...rows];
+    onRowsChange(next);
+  }
+
+  function checkOut() {
+    if (!currentEmployee) return;
+    const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+    const next = rows.map((row) =>
+      row.employeeId === currentEmployee.employeeId ? { ...row, checkOut: now } : row,
+    );
+    onRowsChange(next);
   }
 
   return (
@@ -41,7 +49,7 @@ export function AttendancePage({ currentEmployee, rows }) {
       <PageHeader
         eyebrow="Daily tracking"
         title="Attendance"
-        description="Mark your attendance and view who has checked in today."
+        description={canManage ? "View stored attendance records across the workforce." : "Mark and review your personal attendance."}
       />
 
       <section className="stats-grid three">
@@ -50,7 +58,7 @@ export function AttendancePage({ currentEmployee, rows }) {
         <article className="stat-card"><span>Late</span><strong>{exceptions}</strong><small>Marked after shift start</small></article>
       </section>
 
-      {currentEmployee && (
+      {currentEmployee && !canManage && (
         <section className="panel attendance-marker">
           <div>
             <div className="panel-heading compact-heading">
@@ -65,7 +73,8 @@ export function AttendancePage({ currentEmployee, rows }) {
               <option>Remote</option>
               <option>Late</option>
             </select>
-            <button className="primary-button" type="submit">Mark attendance</button>
+            <button className="primary-button" type="submit">{currentRow ? "Update check-in" : "Check in"}</button>
+            {currentRow && <button className="secondary-button" type="button" onClick={checkOut}>Check out</button>}
           </form>
         </section>
       )}
@@ -79,6 +88,7 @@ export function AttendancePage({ currentEmployee, rows }) {
           <table>
             <thead>
               <tr>
+                <th>Date</th>
                 <th>Employee</th>
                 <th>Department</th>
                 <th>Status</th>
@@ -89,6 +99,7 @@ export function AttendancePage({ currentEmployee, rows }) {
             <tbody>
               {visibleRows.map((row) => (
                 <tr key={row.id}>
+                  <td>{row.date || "-"}</td>
                   <td><strong>{row.fullName}</strong><small>{row.employeeId}</small></td>
                   <td>{row.department}</td>
                   <td><span className={`status-pill status-${row.status.toLowerCase().replaceAll(" ", "-")}`}>{row.status}</span></td>

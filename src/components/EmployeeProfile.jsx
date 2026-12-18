@@ -1,5 +1,4 @@
-import { formatDate, formatMoney, getInitials } from "../lib/employeeUtils";
-import { EMPLOYEE_DEFAULT_PASSWORD } from "../constants/appConstants";
+import { formatDate, formatOptionalValue, getInitials } from "../lib/employeeUtils";
 import { DepartmentBadge } from "./DepartmentBadge";
 
 export function EmployeeProfile({ canManage, employee }) {
@@ -10,12 +9,6 @@ export function EmployeeProfile({ canManage, employee }) {
       </aside>
     );
   }
-
-  const salaryHistory = [
-    { label: "Current", value: employee.salary },
-    { label: "Last review", value: Math.round(employee.salary * 0.92) },
-    { label: "Joining", value: Math.round(employee.salary * 0.78) },
-  ];
 
   return (
     <aside className="profile-panel">
@@ -30,37 +23,18 @@ export function EmployeeProfile({ canManage, employee }) {
       <div className="detail-list">
         <div><span>Employee ID</span><strong>{employee.employeeId}</strong></div>
         <div><span>Email</span><strong>{employee.email}</strong></div>
-        <div><span>Phone</span><strong>{employee.phone}</strong></div>
+        <div><span>Phone</span><strong>{formatOptionalValue(employee.phone)}</strong></div>
         <div><span>Designation</span><strong>{employee.designation}</strong></div>
         {canManage && (
           <>
             <div><span>Joined</span><strong>{formatDate(employee.dateOfJoining)}</strong></div>
-            <div><span>Status</span><strong>Active</strong></div>
+            <div><span>Status</span><strong>{employee.status || "Active"}</strong></div>
+            <div><span>Account</span><strong>{employee.accountStatus === "registered" ? "Registered" : "Not registered"}</strong></div>
             <div><span>Login email</span><strong>{employee.email}</strong></div>
-            <div><span>Login password</span><strong>{EMPLOYEE_DEFAULT_PASSWORD}</strong></div>
           </>
         )}
       </div>
 
-      {canManage && (
-        <>
-          <div className="mini-section">
-            <h4>Salary history</h4>
-            {salaryHistory.map((item) => (
-              <div className="timeline-row" key={item.label}>
-                <span>{item.label}</span>
-                <strong>{formatMoney(item.value)}</strong>
-              </div>
-            ))}
-          </div>
-
-          <div className="mini-section">
-            <h4>Documents</h4>
-            <div className="document-row">Offer letter <span>Ready</span></div>
-            <div className="document-row">ID proof <span>Pending upload</span></div>
-          </div>
-        </>
-      )}
     </aside>
   );
 }
