@@ -10,6 +10,9 @@
     "test": "node --test",
     "preview": "vite preview"
   },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "dependencies": {
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

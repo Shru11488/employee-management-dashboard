@@ -23,7 +23,7 @@ https://employee-management-dashboard-mocha.vercel.app/
 - CSV export using the current filtered employee list
 - Persisted employee, session, theme, leave, attendance, task, and task discussion data
 - Recoverable snapshots before updates to existing leave and task records
-- Empty storage remains empty; malformed or inaccessible storage is reported without replacing records
+- Fresh browser origins receive a one-time fictional demo; malformed or existing records are preserved
 - Deterministic employee/account loading and explicit storage write errors
 - Account/profile relationship recovery and duplicate identity validation
 - Private JSON backup export and validated, non-overwriting merge restore
@@ -35,8 +35,11 @@ https://employee-management-dashboard-mocha.vercel.app/
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@company.com` | `Admin@123` |
+| Employee | `maya.chen@company.com` | `PortalDemo2026` |
+| Employee | `ethan.brooks@company.com` | `TasksDemo2026` |
+| Employee | `priya.nair@company.com` | `ReportsDemo2026` |
 
-The employee shared demo password has been removed. Employee users must be created as profiles by an administrator, then register using the existing company email and employee ID.
+These are fictional portfolio-demo accounts. A fresh browser origin receives three fictional employee profiles with linked accounts and sample attendance, leave, task, and task-discussion records. The employee credentials above are for demonstration only. The Admin account remains available and cannot be registered through the employee signup flow.
 
 ## Technology
 
@@ -65,17 +68,17 @@ src/
 ## Employee account flow
 
 1. An administrator creates an employee profile.
-2. The profile starts with `accountStatus: "not_registered"`.
+2. An Admin-created profile starts with `accountStatus: "not_registered"`; seeded demo profiles are already linked to their demo accounts.
 3. The employee opens Employee Sign Up and enters the exact company email and employee ID assigned by the administrator.
 4. The employee creates an individual password.
 5. The application stores a salted PBKDF2 password hash in browser localStorage and updates the employee profile to `registered`.
 6. The employee signs in from the Sign In page and receives an employee session linked only when both normalized identity fields match.
 
-An employee profile never creates an account or leave request automatically. Duplicate registration is rejected. An exact profile/account match can safely reconcile an existing orphaned account without changing its credentials.
+Outside the one-time portfolio demo initialization, creating an employee profile never creates an account or leave request automatically. Duplicate registration is rejected. An exact profile/account match can safely reconcile an existing orphaned account without changing its credentials.
 
 ## Local setup
 
-Requirements: Node.js 18 or newer.
+Requirements: Node.js 20.19+ or 22.12+.
 
 ```bash
 npm install
@@ -83,6 +86,17 @@ npm run dev
 ```
 
 Open the local URL printed by Vite.
+
+## Deployment
+
+The project is a static Vite frontend and can be deployed to Vercel without a backend:
+
+- Framework preset: Vite
+- Build command: `npm run build`
+- Output directory: `dist`
+- Install command: `npm install`
+
+The repository does not require a custom Vercel routing configuration because navigation is handled within the React application. Vercel deployments and local development use separate browser origins and therefore have separate localStorage data.
 
 ## Quality checks
 
@@ -97,21 +111,22 @@ npm run preview
 
 This application intentionally uses localStorage and client-side demo authentication; it is not a secure backend system. Employee records, separate account records, leave records, attendance changes, tasks and their discussions, the session, and theme preference persist in the browser. Employee passwords are stored as salted PBKDF2 hashes where browser Web Crypto is available, but browser-local hashing is not production-grade authentication.
 
-Employee profiles, attendance, leave requests, and tasks are not seeded or generated. Leave requests are created only by an employee submitting the Leave Requests form; tasks are created only by an Admin. Employee leave/task service operations check the signed-in employee identity, and Admin-only operations check the Admin role. These client-side checks are not server authorization. Real passwords, payroll information, and sensitive employee data should not be added to this demo.
+On a genuinely fresh browser origin, the app initializes a fictional portfolio demo once. Existing app records (including partial or malformed records) prevent initialization; those records are not replaced, merged, or deleted. A recovery journal and per-key conflict checks protect an interrupted first-time initialization. After initialization, demo records persist through refresh and logout/login. Leave requests and tasks can still be created through their explicit role-specific workflows. These client-side checks are not server authorization. Real passwords, payroll information, and sensitive employee data should not be added to this demo.
 
 ## Browser data and recovery
 
 - Employee, account, attendance, leave, task, session, and theme data are isolated by browser origin and browser profile.
 - The localhost application does not share data with the Vercel deployment. Different devices and browsers do not share data.
+- The fictional demo is initialized once only when no employee, account, attendance, leave, or task data already exists. Existing account credentials and records are not overwritten or re-seeded. A browser that already has app records will remain unchanged and show a notice instead of receiving demo records.
 - The Admin Settings page provides JSON backup export and validated merge restore. Existing employee and account records are never replaced or removed by import.
 - JSON exports include salted password hashes for account restoration. They contain no plaintext passwords, but exports are sensitive and must be kept private.
 - Existing records are never automatically linked merely by matching employee IDs. A profile and account must match both normalized employee ID and email.
 - Conflicting or orphaned accounts are shown in Admin Settings. The Admin can enter the missing profile details and reconcile an account without changing or exposing the account credentials.
 - Account links are confirmed only by both normalized employee ID and email. An ID-only collision is shown as a conflict and is never linked automatically.
-- Employee profile creation does not create an account unless it exactly matches an existing account, in which case that original account is linked. Registered account counts come from active account records with stored credentials.
+- Outside first-run demo seeding, employee profile creation does not create an account unless it exactly matches an existing account, in which case that original account is linked. Registered account counts come from active account records with stored credentials.
 - Existing legacy leave requests and the separate leave-status map are read without rewriting. New leave decisions are stored on their requests, and existing leave data is snapshotted before updates.
 - Tasks, status history, and task-scoped query/reply threads are stored together. Existing task data is snapshotted before updates, and malformed task or leave storage is reported without replacing it.
-- Attendance is only shown from saved records or explicit employee check-in actions; empty attendance storage does not create sample rows.
+- After one-time demo initialization, attendance is shown from saved records or explicit employee check-in actions; empty user storage is not repopulated on refresh.
 
 ## Known limitations
 
@@ -121,6 +136,7 @@ Employee profiles, attendance, leave requests, and tasks are not seeded or gener
 - Attendance, leave, and task workflows are browser-local and do not synchronize across users or devices
 - Export is CSV only
 - Project and performance metrics are not backed by configured business policies; leave quotas and balances display as "Not configured"
+- Demo passwords are public portfolio credentials and must never be reused for personal accounts
 
 ## Future improvements
 

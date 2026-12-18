@@ -14,6 +14,7 @@ import {
   PER_PAGE,
   THEME_STORAGE_KEY,
 } from "./constants/appConstants";
+import { initializeDemoDataIfFresh } from "./services/demoInitialization";
 
 import {
   buildAnalytics,
@@ -118,13 +119,8 @@ export default function App() {
   );
 
   const [session, setSession] = useState(getSavedSession);
-  const [accountRecords, setAccountRecords] = useState(() => {
-    try {
-      return loadEmployeeAccounts();
-    } catch {
-      return [];
-    }
-  });
+  const [bootstrap, setBootstrap] = useState({ ready: false, status: "", message: "" });
+  const [accountRecords, setAccountRecords] = useState([]);
 
   // Prevent saving employee data before the initial load has completed.
   const employeesLoadedRef = useRef(false);
@@ -155,51 +151,17 @@ export default function App() {
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [recoveryAccount, setRecoveryAccount] = useState(null);
 
-  const [leaveData, setLeaveData] = useState(() => {
-    try {
-      return {
-        requests: !session
-          ? []
-          : session.role === "Admin"
-            ? loadLeaveRequests()
-            : loadEmployeeLeaveRequests(session),
-        error: "",
-      };
-    } catch (error) {
-      return {
-        requests: [],
-        error: error instanceof Error ? error.message : "Could not load leave requests.",
-      };
-    }
-  });
+  const [leaveData, setLeaveData] = useState({ requests: [], error: "" });
   const allLeaveRequests = leaveData.requests;
-  const [taskData, setTaskData] = useState(() => {
-    try {
-      return {
-        tasks: !session
-          ? []
-          : session.role === "Admin"
-            ? loadTasks()
-            : loadEmployeeTasks(session),
-        error: "",
-      };
-    } catch (error) {
-      return {
-        tasks: [],
-        error: error instanceof Error ? error.message : "Could not load tasks.",
-      };
-    }
-  });
+  const [taskData, setTaskData] = useState({ tasks: [], error: "" });
   const taskRecords = taskData.tasks;
 
-  const [savedAttendanceData] = useState(() =>
-    loadStoredJson(ATTENDANCE_STORAGE_KEY, [], isRecordArray, "attendance"),
-  );
-  const [attendanceRows, setAttendanceRows] = useState(savedAttendanceData.value);
+  const [attendanceData, setAttendanceData] = useState({ rows: [], ready: true, error: "" });
+  const attendanceRows = attendanceData.rows;
   const storageError = [
     leaveData.error,
     taskData.error,
-    savedAttendanceData.error,
+    attendanceData.error,
   ].filter(Boolean).join(" ");
 
   const [toast, setToast] = useState("");
@@ -261,31 +223,85 @@ export default function App() {
     safePage * PER_PAGE
   );
 
-  // Apply the selected theme.
+  // Apply the selected theme after demo initialization has inspected browser storage.
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
 
+    if (!bootstrap.ready || bootstrap.status === "error") return;
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
       // Theme still applies for the current session.
     }
-  }, [theme]);
+  }, [theme, bootstrap.ready, bootstrap.status]);
 
-  // Load employee data once from durable storage, independently of session state.
+  // Initialize only a genuinely fresh browser, then load all modules from durable storage.
   useEffect(() => {
-    employeesLoadedRef.current = false;
-    try {
-      const accounts = loadEmployeeAccounts();
-      const employees = applyVerifiedAccountLinks(loadEmployees(), accounts);
-      dispatch({ type: "loaded", payload: employees });
-      employeesLoadedRef.current = true;
-    } catch (error) {
-      dispatch({
-        type: "failed",
-        payload: error instanceof Error ? error.message : "Could not load employee data.",
+    async function initialize() {
+      let result;
+      try {
+        result = await initializeDemoDataIfFresh();
+      } catch (error) {
+        result = {
+          status: "error",
+          message: error instanceof Error ? error.message : "Demo initialization failed.",
+        };
+      }
+      employeesLoadedRef.current = false;
+      try {
+        const accounts = loadEmployeeAccounts();
+        const employees = applyVerifiedAccountLinks(loadEmployees(), accounts);
+        setAccountRecords(accounts);
+        dispatch({ type: "loaded", payload: employees });
+        employeesLoadedRef.current = true;
+      } catch (error) {
+        dispatch({
+          type: "failed",
+          payload: error instanceof Error ? error.message : "Could not load employee data.",
+        });
+      }
+
+      const storedSession = getSavedSession();
+      try {
+        setLeaveData({
+          requests: !storedSession
+            ? []
+            : storedSession.role === "Admin"
+              ? loadLeaveRequests()
+              : loadEmployeeLeaveRequests(storedSession),
+          error: "",
+        });
+      } catch (error) {
+        setLeaveData({
+          requests: [],
+          error: error instanceof Error ? error.message : "Could not load leave requests.",
+        });
+      }
+      try {
+        setTaskData({
+          tasks: !storedSession
+            ? []
+            : storedSession.role === "Admin"
+              ? loadTasks()
+              : loadEmployeeTasks(storedSession),
+          error: "",
+        });
+      } catch (error) {
+        setTaskData({
+          tasks: [],
+          error: error instanceof Error ? error.message : "Could not load tasks.",
+        });
+      }
+      const attendance = loadStoredJson(ATTENDANCE_STORAGE_KEY, [], isRecordArray, "attendance");
+      setAttendanceData({
+        rows: attendance.value,
+        ready: attendance.ready,
+        error: attendance.error,
       });
+      setBootstrap({ ...result, ready: true });
     }
+
+    initialize();
   }, []);
 
   // Save only after employee data has successfully loaded.
@@ -661,13 +677,13 @@ export default function App() {
   }
 
   function handleAttendanceRowsChange(rows) {
-    if (!savedAttendanceData.ready) {
+    if (!attendanceData.ready) {
       showToast("Attendance could not be saved because stored data is invalid.");
       return;
     }
     try {
       localStorage.setItem(ATTENDANCE_STORAGE_KEY, JSON.stringify(rows));
-      setAttendanceRows(rows);
+      setAttendanceData((previous) => ({ ...previous, rows }));
     } catch {
       showToast("Could not save attendance. Existing data was preserved.");
     }
@@ -819,8 +835,16 @@ export default function App() {
     );
   }
 
+  if (!bootstrap.ready) {
+    return (
+      <main className="login-shell">
+        <section className="login-panel" role="status">Preparing this browser&apos;s workspace...</section>
+      </main>
+    );
+  }
+
   if (!session) {
-    return <LoginScreen onLogin={handleLogin} />;
+    return <LoginScreen onLogin={handleLogin} notice={bootstrap.status === "skipped-existing-data" || bootstrap.status === "error" ? bootstrap.message : ""} />;
   }
 
   if (
@@ -873,6 +897,8 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
 
       <main className="content">
+        {(bootstrap.status === "skipped-existing-data" || bootstrap.status === "error")
+          && <div className="empty-state" role="status">{bootstrap.message}</div>}
         {state.error && (
           <div className="empty-state">{state.error}</div>
         )}

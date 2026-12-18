@@ -4,8 +4,8 @@ import {
   USERS,
 } from "../constants/appConstants.js";
 
-function getStorage() {
-  return typeof localStorage === "undefined" ? null : localStorage;
+function getStorage(storageArg) {
+  return storageArg || (typeof localStorage === "undefined" ? null : localStorage);
 }
 
 function normalizeEmployeeId(value) {
@@ -20,8 +20,8 @@ function getAccountId(account) {
   return String(account?.accountId || account?.id || "").trim();
 }
 
-export function loadEmployeeAccounts() {
-  const storage = getStorage();
+export function loadEmployeeAccounts(storageArg) {
+  const storage = getStorage(storageArg);
   if (!storage) throw new Error("Browser storage is unavailable.");
   let saved;
   try {
@@ -50,17 +50,17 @@ export function loadEmployeeAccounts() {
   return parsed;
 }
 
-export function saveEmployeeAccounts(accounts) {
-  const storage = getStorage();
+export function saveEmployeeAccounts(accounts, storageArg) {
+  const storage = getStorage(storageArg);
   if (!storage) throw new Error("Browser storage is unavailable.");
   if (!Array.isArray(accounts)) throw new Error("Employee account data must be an array.");
   storage.setItem(EMPLOYEE_ACCOUNT_STORAGE_KEY, JSON.stringify(accounts));
   return true;
 }
 
-export function findAccountByEmail(email) {
+export function findAccountByEmail(email, storageArg) {
   const normalized = normalizeEmail(email);
-  const matches = loadEmployeeAccounts().filter((account) =>
+  const matches = loadEmployeeAccounts(storageArg).filter((account) =>
     account.active !== false && normalizeEmail(account.email) === normalized,
   );
   return matches.length === 1 ? matches[0] : null;
@@ -216,7 +216,7 @@ export async function verifyPassword(password, account) {
   return bytesToHex(derived) === account.passwordHash;
 }
 
-export function validateRegistrationEligibility(employees, email, employeeId) {
+export function validateRegistrationEligibility(employees, email, employeeId, storageArg) {
   const normalizedEmail = normalizeEmail(email);
   const normalizedId = normalizeEmployeeId(employeeId);
   if (!normalizedEmail || !normalizedId) {
@@ -245,7 +245,7 @@ export function validateRegistrationEligibility(employees, email, employeeId) {
     return { eligible: false, message: "An account has already been registered for this employee." };
   }
   try {
-    const accounts = loadEmployeeAccounts().filter((account) => account.active !== false);
+    const accounts = loadEmployeeAccounts(storageArg).filter((account) => account.active !== false);
     const sameIdentity = accounts.some((account) =>
       normalizeEmployeeId(account.employeeId) === normalizedId
       && normalizeEmail(account.email) === normalizedEmail,
@@ -265,8 +265,8 @@ export function validateRegistrationEligibility(employees, email, employeeId) {
   return { eligible: true, employee };
 }
 
-export async function createEmployeeAccount(employees, email, employeeId, password) {
-  const eligibility = validateRegistrationEligibility(employees, email, employeeId);
+export async function createEmployeeAccount(employees, email, employeeId, password, storageArg) {
+  const eligibility = validateRegistrationEligibility(employees, email, employeeId, storageArg);
   if (!eligibility.eligible) return { ...eligibility };
   const credentials = await hashPassword(password);
   const randomId = globalThis.crypto?.randomUUID
@@ -282,7 +282,7 @@ export async function createEmployeeAccount(employees, email, employeeId, passwo
     createdAt: new Date().toISOString(),
     ...credentials,
   };
-  const accounts = loadEmployeeAccounts();
+  const accounts = loadEmployeeAccounts(storageArg);
   if (accounts.some((item) => item.active !== false && (
     normalizeEmployeeId(item.employeeId) === account.employeeId
     || normalizeEmail(item.email) === account.email
@@ -300,12 +300,12 @@ export async function createEmployeeAccount(employees, email, employeeId, passwo
     };
   }
   accounts.push(account);
-  saveEmployeeAccounts(accounts);
+  saveEmployeeAccounts(accounts, storageArg);
   return { eligible: true, account };
 }
 
-export async function authenticateEmployee(email, password) {
-  const account = findAccountByEmail(email);
+export async function authenticateEmployee(email, password, storageArg) {
+  const account = findAccountByEmail(email, storageArg);
   if (!account || !await verifyPassword(password, account)) return null;
   return account;
 }

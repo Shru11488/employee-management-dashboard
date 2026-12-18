@@ -2,6 +2,7 @@ import { useState } from "react";
 import { USERS } from "../constants/appConstants";
 import { loadEmployees, saveEmployees } from "../services/employeeStorage";
 import { validateEmployeePassword } from "../lib/employeeUtils";
+import { DEMO_EMPLOYEE_CREDENTIALS } from "../services/demoInitialization";
 import {
   applyVerifiedAccountLinks,
   authenticateEmployee,
@@ -10,7 +11,7 @@ import {
   validateRegistrationEligibility,
 } from "../services/employeeAccountStorage";
 
-export function LoginScreen({ onLogin }) {
+export function LoginScreen({ onLogin, notice = "" }) {
   const [view, setView] = useState("signin");
   const [signinForm, setSigninForm] = useState({ email: "", password: "" });
   const [signupForm, setSignupForm] = useState({ email: "", employeeId: "", password: "", confirmPassword: "" });
@@ -189,6 +190,16 @@ export function LoginScreen({ onLogin }) {
             <div>
               <p className="eyebrow">Welcome back</p>
               <h2>Sign in to EmployeePro</h2>
+            </div>
+            {notice && <p className="form-success" role="status">{notice}</p>}
+            <div className="demo-access" aria-label="Demo login credentials">
+              <strong>Demo logins</strong>
+              <span>Admin: admin@company.com / Admin@123</span>
+              {DEMO_EMPLOYEE_CREDENTIALS.map((credential) => (
+                <span key={credential.employeeId}>
+                  {credential.email} / {credential.password}
+                </span>
+              ))}
             </div>
             {success && <p className="form-success" role="status">{success}</p>}
             <label htmlFor="login-email">
