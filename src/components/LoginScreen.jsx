@@ -2,7 +2,6 @@ import { useState } from "react";
 import { USERS } from "../constants/appConstants";
 import { loadEmployees, saveEmployees } from "../services/employeeStorage";
 import { validateEmployeePassword } from "../lib/employeeUtils";
-import { DEMO_EMPLOYEE_CREDENTIALS } from "../services/demoInitialization";
 import {
   applyVerifiedAccountLinks,
   authenticateEmployee,
@@ -192,15 +191,6 @@ export function LoginScreen({ onLogin, notice = "" }) {
               <h2>Sign in to EmployeePro</h2>
             </div>
             {notice && <p className="form-success" role="status">{notice}</p>}
-            <div className="demo-access" aria-label="Demo login credentials">
-              <strong>Demo logins</strong>
-              <span>Admin: admin@company.com / Admin@123</span>
-              {DEMO_EMPLOYEE_CREDENTIALS.map((credential) => (
-                <span key={credential.employeeId}>
-                  {credential.email} / {credential.password}
-                </span>
-              ))}
-            </div>
             {success && <p className="form-success" role="status">{success}</p>}
             <label htmlFor="login-email">
               Email address
